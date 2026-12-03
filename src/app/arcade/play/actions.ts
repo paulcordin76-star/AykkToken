@@ -37,7 +37,7 @@ export async function arcadeAction(input: Op): Promise<{ ok: true; result: unkno
       case "cashout": result = cashOut(user.id, String(input.id)); break;
       default: throw new UserError("Action inconnue.");
     }
-    revalidatePath("/arcade");
+    revalidatePath("/", "layout");
     return { ok: true, result, points: pointsAccount(user.id).balance };
   } catch (e) {
     if (e instanceof UserError) return { ok: false, error: e.message, points: pointsAccount(user.id).balance };

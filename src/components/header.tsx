@@ -3,6 +3,7 @@ import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth";
 import { SITE, formatCoins } from "@/lib/config";
 import { Avatar } from "./ui";
+import { pointsAccount } from "@/lib/points";
 
 const NAV = [
   { href: "/matches", label: "Matchs" },
@@ -61,6 +62,9 @@ async function UserArea() {
       ) : null}
       <Link href="/wallet" className="rounded-lg border border-line bg-panel-2 px-3 py-1.5 text-sm font-semibold tabular-nums hover:border-accent">
         {formatCoins(user.balance_cents)}
+      </Link>
+      <Link href="/arcade" className="rounded-lg border border-line bg-panel-2 px-3 py-1.5 text-sm font-semibold tabular-nums text-amber-300 hover:border-amber-300">
+        {new Intl.NumberFormat("fr-FR").format(pointsAccount(user.id).balance)} pts
       </Link>
       <Link href="/profile" className="flex items-center gap-2">
         <Avatar name={user.username} url={user.avatar_url} />

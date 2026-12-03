@@ -6,6 +6,7 @@ import { applyLedger, UserError } from "./ledger";
 /** Arcade rules. Points are free: daily bonus only, no purchase. */
 export const POINTS = {
   dailyBonus: 100,
+  welcomeBonus: 100, // given once, when the points account is created
   minBet: 10,
   maxBet: 1_000,
   perCoin: 1_000, // 1000 points = 1 coin (1 €)
@@ -18,7 +19,7 @@ const today = () => new Date().toISOString().slice(0, 10);
 type Account = { balance: number; last_bonus_day: string | null; convert_day: string | null; convert_count: number };
 
 export function pointsAccount(userId: string): Account {
-  db.prepare("INSERT OR IGNORE INTO points (user_id) VALUES (?)").run(userId);
+  db.prepare("INSERT OR IGNORE INTO points (user_id, balance) VALUES (?, ?)").run(userId, POINTS.welcomeBonus);
   return db.prepare("SELECT balance, last_bonus_day, convert_day, convert_count FROM points WHERE user_id = ?").get(userId) as Account;
 }
 
