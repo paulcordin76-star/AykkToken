@@ -4,7 +4,7 @@ import { encodeSession, SESSION_COOKIE, sessionCookieOptions } from "@/lib/sessi
 import { appUrl } from "@/lib/url";
 
 export async function GET(req: NextRequest) {
-  const fail = (code: string) => NextResponse.redirect(new URL(`/login?error=${code}`, req.url));
+  const fail = (code: string) => NextResponse.redirect(new URL(`/login?error=${code}`, appUrl(req)));
 
   const code = req.nextUrl.searchParams.get("code");
   const state = req.nextUrl.searchParams.get("state");
@@ -39,7 +39,7 @@ export async function GET(req: NextRequest) {
   const user = getUserById(userId);
   if (!user || user.is_banned) return fail("banned");
 
-  const res = NextResponse.redirect(new URL(user.age_confirmed_at ? "/" : "/onboarding", req.url));
+  const res = NextResponse.redirect(new URL(user.age_confirmed_at ? "/" : "/onboarding", appUrl(req)));
   res.cookies.set(SESSION_COOKIE, encodeSession(userId), sessionCookieOptions);
   res.cookies.delete("oauth_state");
   return res;

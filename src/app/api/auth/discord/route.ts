@@ -5,7 +5,7 @@ import { appUrl } from "@/lib/url";
 export async function GET(req: NextRequest) {
   const clientId = process.env.DISCORD_CLIENT_ID;
   if (!clientId) {
-    return NextResponse.redirect(new URL("/login?error=discord_not_configured", req.url));
+    return NextResponse.redirect(new URL("/login?error=discord_not_configured", appUrl(req)));
   }
   const state = randomBytes(16).toString("hex");
   const params = new URLSearchParams({
