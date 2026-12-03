@@ -1,13 +1,15 @@
 import { Suspense } from "react";
 import { requirePlayer } from "@/lib/auth";
 import { POINTS, arcadeStats, pointsAccount, recentPlays } from "@/lib/points";
-import { claimBonusAction, convertPointsAction, playDiceAction, playFlipAction } from "@/app/actions";
+import Link from "next/link";
+import { claimBonusAction, convertPointsAction } from "@/app/actions";
+import { ARCADE_GAMES } from "./games";
 import { Alert, PageTitle, Skeleton } from "@/components/ui";
 
 export const metadata = { title: "Arcade" };
 
 const fmt = (n: number) => new Intl.NumberFormat("fr-FR").format(n);
-const GAME_NAMES: Record<string, string> = { dice: "Dés", flip: "Pile ou face" };
+const GAME_NAMES: Record<string, string> = Object.fromEntries(ARCADE_GAMES.map((g) => [g.id, g.name]));
 
 export default function ArcadePage(props: PageProps<"/arcade">) {
   return (
@@ -84,27 +86,18 @@ async function Arcade({ searchParams }: { searchParams: PageProps<"/arcade">["se
         </div>
       ) : null}
 
-      <div className="grid gap-6 md:grid-cols-2">
-        <form action={playDiceAction} className="card space-y-3 p-6">
-          <h2 className="text-lg font-black">🎲 Dés</h2>
-          <p className="text-xs text-muted">Choisis ta chance de gagner. Moins de chance = plus gros gain.</p>
-          <label className="label">Mise (points)</label>
-          <input name="bet" type="number" min={POINTS.minBet} max={POINTS.maxBet} defaultValue={50} className="input" required />
-          <label className="label">Chance de gagner (%)</label>
-          <input name="chance" type="number" min={2} max={95} defaultValue={50} className="input" required />
-          <button className="btn-primary w-full">Lancer</button>
-        </form>
-
-        <form action={playFlipAction} className="card space-y-3 p-6">
-          <h2 className="text-lg font-black">🪙 Pile ou face</h2>
-          <p className="text-xs text-muted">Gagne x1,92 ta mise.</p>
-          <label className="label">Mise (points)</label>
-          <input name="bet" type="number" min={POINTS.minBet} max={POINTS.maxBet} defaultValue={50} className="input" required />
-          <div className="grid grid-cols-2 gap-2">
-            <button name="pick" value="pile" className="btn-ghost">Pile</button>
-            <button name="pick" value="face" className="btn-ghost">Face</button>
-          </div>
-        </form>
+      <div>
+        <h2 className="mb-3 text-lg font-black">Jeux</h2>
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+          {ARCADE_GAMES.map((g) => (
+            <Link key={g.id} href={`/arcade/play/${g.id}`}
+              className={`group flex aspect-[3/4] flex-col items-center justify-center gap-2 rounded-xl bg-gradient-to-br ${g.color} p-3 text-center shadow-lg transition hover:-translate-y-1 hover:shadow-2xl`}>
+              <span className="text-5xl transition group-hover:scale-110">{g.icon}</span>
+              <span className="text-lg font-black uppercase tracking-wide">{g.name}</span>
+              <span className="text-[10px] font-bold uppercase tracking-widest opacity-70">Aykk Originals</span>
+            </Link>
+          ))}
+        </div>
       </div>
 
       {mine.length ? (

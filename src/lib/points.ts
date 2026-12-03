@@ -50,25 +50,27 @@ function record(userId: string, game: string, bet: number, payout: number, detai
 export function playDice(userId: string, bet: number, chance: number) {
   checkBet(bet);
   if (!Number.isInteger(chance) || chance < 2 || chance > 95) throw new UserError("Chance entre 2 et 95 %.");
-  tx(() => {
+  return tx(() => {
     addPoints(userId, -bet);
     const roll = randomInt(10_000) / 100;
     const win = roll < chance;
     const payout = win ? Math.floor((bet * POINTS.rtp * 100) / chance) : 0;
     if (payout) addPoints(userId, payout);
     record(userId, "dice", bet, payout, `${roll.toFixed(2)} < ${chance}`);
+    return { roll, win, payout };
   });
 }
 
 /** Coin flip: pick heads or tails, x1.92. */
 export function playFlip(userId: string, bet: number, pick: "pile" | "face") {
   checkBet(bet);
-  tx(() => {
+  return tx(() => {
     addPoints(userId, -bet);
     const side = randomInt(2) === 0 ? "pile" : "face";
     const payout = side === pick ? Math.floor(bet * POINTS.rtp * 2) : 0;
     if (payout) addPoints(userId, payout);
     record(userId, "flip", bet, payout, `${pick} → ${side}`);
+    return { side, win: side === pick, payout };
   });
 }
 
@@ -98,4 +100,192 @@ export function recentPlays(userId?: string, limit = 15): Play[] {
 export function arcadeStats(userId: string) {
   return db.prepare("SELECT COUNT(*) AS games, COALESCE(SUM(bet),0) AS wagered, COALESCE(SUM(payout > bet),0) AS won FROM arcade_plays WHERE user_id = ?")
     .get(userId) as { games: number; wagered: number; won: number };
+}
+
+/* ------------------------------------------------------------ plinko */
+
+/** 12 rows, 13 slots. Return to player ≈ 95.8 %. */
+export const PLINKO_MULTS = [30, 10, 4, 2, 1, 0.6, 0.3, 0.6, 1, 2, 4, 10, 30];
+
+export function playPlinko(userId: string, bet: number) {
+  checkBet(bet);
+  return tx(() => {
+    addPoints(userId, -bet);
+    const path = Array.from({ length: 12 }, () => randomInt(2)); // 0 = left, 1 = right
+    const slot = path.reduce((a, b) => a + b, 0);
+    const mult = PLINKO_MULTS[slot];
+    const payout = Math.floor(bet * mult);
+    if (payout) addPoints(userId, payout);
+    record(userId, "plinko", bet, payout, `x${mult}`);
+    return { path, slot, mult, payout };
+  });
+}
+
+/* -------------------------------------------------- multi-step rounds */
+
+export type RoundGame = "mines" | "tower" | "hilo";
+
+type MinesState = { mines: number[]; count: number; revealed: number[] };
+type TowerState = { bombs: number[]; level: number; picks: number[] };
+type HiloState = { card: number; history: number[]; mult: number };
+type Round = { id: string; game: RoundGame; bet: number; state: string; status: string };
+
+const TOWER_LEVELS = 8;
+
+/** What the browser may see: never where the mines/bombs are while the round is live. */
+export type RoundView = {
+  id: string;
+  game: RoundGame;
+  bet: number;
+  status: "active" | "lost" | "cashed";
+  mult: number;
+  payout: number;
+  mines?: { count: number; revealed: number[]; mines?: number[] };
+  tower?: { level: number; picks: number[]; bombs?: number[] };
+  hilo?: { card: number; history: number[] };
+};
+
+function minesMult(count: number, safe: number) {
+  let m = POINTS.rtp;
+  for (let i = 0; i < safe; i++) m *= (25 - i) / (25 - count - i);
+  return safe === 0 ? 1 : Math.floor(m * 100) / 100;
+}
+const towerMult = (level: number) => (level === 0 ? 1 : Math.floor(POINTS.rtp * 1.5 ** level * 100) / 100);
+
+function view(r: Round): RoundView {
+  const st = JSON.parse(r.state);
+  const done = r.status !== "active";
+  const base = { id: r.id, game: r.game, bet: r.bet, status: r.status as RoundView["status"] };
+  if (r.game === "mines") {
+    const s = st as MinesState;
+    const mult = minesMult(s.count, s.revealed.length);
+    return { ...base, mult, payout: r.status === "cashed" ? Math.floor(r.bet * mult) : 0, mines: { count: s.count, revealed: s.revealed, mines: done ? s.mines : undefined } };
+  }
+  if (r.game === "tower") {
+    const s = st as TowerState;
+    const mult = towerMult(s.level);
+    return { ...base, mult, payout: r.status === "cashed" ? Math.floor(r.bet * mult) : 0, tower: { level: s.level, picks: s.picks, bombs: done ? s.bombs : undefined } };
+  }
+  const s = st as HiloState;
+  const mult = Math.floor(s.mult * 100) / 100;
+  return { ...base, mult, payout: r.status === "cashed" ? Math.floor(r.bet * mult) : 0, hilo: { card: s.card, history: s.history } };
+}
+
+function activeRound(userId: string, game: RoundGame): Round | undefined {
+  return db.prepare("SELECT id, game, bet, state, status FROM arcade_rounds WHERE user_id = ? AND game = ? AND status = 'active'").get(userId, game) as Round | undefined;
+}
+
+function ownRound(userId: string, id: string): Round {
+  const r = db.prepare("SELECT id, game, bet, state, status FROM arcade_rounds WHERE id = ? AND user_id = ?").get(id, userId) as Round | undefined;
+  if (!r) throw new UserError("Partie introuvable.");
+  if (r.status !== "active") throw new UserError("Partie terminée.");
+  return r;
+}
+
+function save(r: Round, state: unknown, status = "active") {
+  db.prepare("UPDATE arcade_rounds SET state = ?, status = ? WHERE id = ?").run(JSON.stringify(state), status, r.id);
+  r.state = JSON.stringify(state);
+  r.status = status;
+}
+
+export function currentRound(userId: string, game: RoundGame): RoundView | null {
+  const r = activeRound(userId, game);
+  return r ? view(r) : null;
+}
+
+export function startRound(userId: string, game: RoundGame, bet: number, opt = 3): RoundView {
+  checkBet(bet);
+  return tx(() => {
+    if (activeRound(userId, game)) throw new UserError("Termine d'abord ta partie en cours.");
+    addPoints(userId, -bet);
+    let state: MinesState | TowerState | HiloState;
+    if (game === "mines") {
+      if (!Number.isInteger(opt) || opt < 1 || opt > 24) throw new UserError("Entre 1 et 24 mines.");
+      const cells = Array.from({ length: 25 }, (_, i) => i);
+      for (let i = cells.length - 1; i > 0; i--) { const j = randomInt(i + 1); [cells[i], cells[j]] = [cells[j], cells[i]]; }
+      state = { mines: cells.slice(0, opt), count: opt, revealed: [] };
+    } else if (game === "tower") {
+      state = { bombs: Array.from({ length: TOWER_LEVELS }, () => randomInt(3)), level: 0, picks: [] };
+    } else {
+      const card = randomInt(13) + 1;
+      state = { card, history: [card], mult: 1 };
+    }
+    const id = newRoundId();
+    db.prepare("INSERT INTO arcade_rounds (id, user_id, game, bet, state) VALUES (?, ?, ?, ?, ?)").run(id, userId, game, bet, JSON.stringify(state));
+    return view({ id, game, bet, state: JSON.stringify(state), status: "active" });
+  });
+}
+
+const newRoundId = () => `rnd_${randomInt(2 ** 47).toString(36)}${randomInt(2 ** 47).toString(36)}`;
+
+function lose(userId: string, r: Round, state: unknown) {
+  save(r, state, "lost");
+  record(userId, r.game, r.bet, 0, "perdu");
+}
+
+function cash(userId: string, r: Round, state: unknown, mult: number) {
+  save(r, state, "cashed");
+  const payout = Math.floor(r.bet * mult);
+  addPoints(userId, payout);
+  record(userId, r.game, r.bet, payout, `x${mult}`);
+}
+
+export function minesReveal(userId: string, id: string, cell: number): RoundView {
+  return tx(() => {
+    const r = ownRound(userId, id);
+    const s = JSON.parse(r.state) as MinesState;
+    if (!Number.isInteger(cell) || cell < 0 || cell > 24 || s.revealed.includes(cell)) throw new UserError("Case invalide.");
+    s.revealed.push(cell);
+    if (s.mines.includes(cell)) lose(userId, r, s);
+    else if (s.revealed.length === 25 - s.count) cash(userId, r, s, minesMult(s.count, s.revealed.length));
+    else save(r, s);
+    return view(r);
+  });
+}
+
+export function towerPick(userId: string, id: string, col: number): RoundView {
+  return tx(() => {
+    const r = ownRound(userId, id);
+    const s = JSON.parse(r.state) as TowerState;
+    if (![0, 1, 2].includes(col)) throw new UserError("Case invalide.");
+    s.picks.push(col);
+    if (s.bombs[s.level] === col) lose(userId, r, s);
+    else {
+      s.level++;
+      if (s.level === TOWER_LEVELS) cash(userId, r, s, towerMult(s.level));
+      else save(r, s);
+    }
+    return view(r);
+  });
+}
+
+/** Hi-Lo: guess if the next card (1–13) is higher-or-equal or lower-or-equal. */
+export function hiloGuess(userId: string, id: string, guess: "hi" | "lo"): RoundView {
+  return tx(() => {
+    const r = ownRound(userId, id);
+    const s = JSON.parse(r.state) as HiloState;
+    const p = guess === "hi" ? (14 - s.card) / 13 : s.card / 13;
+    if (p >= 1) throw new UserError("Choix impossible : gain nul.");
+    const next = randomInt(13) + 1;
+    const ok = guess === "hi" ? next >= s.card : next <= s.card;
+    s.history.push(next);
+    s.card = next;
+    if (!ok) lose(userId, r, s);
+    else {
+      s.mult = (s.mult === 1 ? POINTS.rtp : s.mult) / p;
+      save(r, s);
+    }
+    return view(r);
+  });
+}
+
+export function cashOut(userId: string, id: string): RoundView {
+  return tx(() => {
+    const r = ownRound(userId, id);
+    const v = view(r);
+    if (v.mult <= 1 && r.game !== "hilo") throw new UserError("Joue au moins un coup avant d'encaisser.");
+    if (r.game === "hilo" && (JSON.parse(r.state) as HiloState).history.length < 2) throw new UserError("Joue au moins un coup avant d'encaisser.");
+    cash(userId, r, JSON.parse(r.state), v.mult);
+    return view(r);
+  });
 }

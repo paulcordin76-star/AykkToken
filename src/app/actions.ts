@@ -220,12 +220,12 @@ export async function claimBonusAction() {
 
 export async function playDiceAction(form: FormData) {
   const user = await requirePlayer();
-  await attempt("/arcade", () => playDice(user.id, Number(str(form, "bet")), Number(str(form, "chance"))));
+  await attempt("/arcade", () => { playDice(user.id, Number(str(form, "bet")), Number(str(form, "chance"))); });
 }
 
 export async function playFlipAction(form: FormData) {
   const user = await requirePlayer();
-  await attempt("/arcade", () => playFlip(user.id, Number(str(form, "bet")), str(form, "pick") === "face" ? "face" : "pile"));
+  await attempt("/arcade", () => { playFlip(user.id, Number(str(form, "bet")), str(form, "pick") === "face" ? "face" : "pile"); });
 }
 
 export async function convertPointsAction() {

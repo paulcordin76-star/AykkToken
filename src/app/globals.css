@@ -50,3 +50,8 @@ body {
 @utility label {
   @apply mb-1 block text-xs font-medium uppercase tracking-wide text-muted;
 }
+
+@keyframes coin-spin { from { transform: rotateY(0) } to { transform: rotateY(1800deg) } }
+.coin-spin { animation: coin-spin 0.9s cubic-bezier(.3,.6,.4,1); }
+@keyframes pop { 0% { transform: scale(.6); opacity: 0 } 70% { transform: scale(1.08) } 100% { transform: scale(1); opacity: 1 } }
+.pop { animation: pop .25s ease-out; }

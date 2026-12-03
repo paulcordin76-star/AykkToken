@@ -114,6 +114,18 @@ CREATE TABLE IF NOT EXISTS arcade_plays (
   detail     TEXT NOT NULL,
   created_at TEXT NOT NULL DEFAULT (datetime('now'))
 );
+-- Multi-step arcade games (mines, tower, hilo). state is server-only JSON.
+CREATE TABLE IF NOT EXISTS arcade_rounds (
+  id         TEXT PRIMARY KEY,
+  user_id    TEXT NOT NULL REFERENCES users(id),
+  game       TEXT NOT NULL,
+  bet        INTEGER NOT NULL,
+  state      TEXT NOT NULL,
+  status     TEXT NOT NULL DEFAULT 'active', -- active | lost | cashed
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS arcade_rounds_user ON arcade_rounds(user_id, game, status);
+
 CREATE INDEX IF NOT EXISTS arcade_user ON arcade_plays(user_id, id DESC);
 
 -- Platform account that receives the commission on matches.
