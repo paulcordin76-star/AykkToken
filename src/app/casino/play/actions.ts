@@ -4,7 +4,7 @@ import { revalidatePath } from "next/cache";
 import { requirePlayer } from "@/lib/auth";
 import { UserError } from "@/lib/ledger";
 import {
-  cashOut, hiloGuess, minesReveal, playDice, playFlip, playPlinko, pointsAccount, startRound, towerPick,
+  blackjackMove, cashOut, hiloGuess, minesReveal, playDice, playFlip, playPlinko, pointsAccount, startRound, towerPick,
   type RoundGame,
 } from "@/lib/points";
 
@@ -16,6 +16,7 @@ export type Op =
   | { op: "mines"; id: string; cell: number }
   | { op: "tower"; id: string; col: number }
   | { op: "hilo"; id: string; guess: "hi" | "lo" }
+  | { op: "bj"; id: string; move: "hit" | "stand" | "double" }
   | { op: "cashout"; id: string };
 
 /** Single entry point for the animated arcade games. Returns data instead of redirecting. */
@@ -28,12 +29,13 @@ export async function arcadeAction(input: Op): Promise<{ ok: true; result: unkno
       case "flip": result = playFlip(user.id, Math.floor(input.bet), input.pick === "face" ? "face" : "pile"); break;
       case "plinko": result = playPlinko(user.id, Math.floor(input.bet)); break;
       case "start":
-        if (!["mines", "tower", "hilo"].includes(input.game)) throw new UserError("Jeu inconnu.");
+        if (!["mines", "tower", "hilo", "blackjack"].includes(input.game)) throw new UserError("Jeu inconnu.");
         result = startRound(user.id, input.game, Math.floor(input.bet), Math.floor(input.opt ?? 3));
         break;
       case "mines": result = minesReveal(user.id, String(input.id), Math.floor(input.cell)); break;
       case "tower": result = towerPick(user.id, String(input.id), Math.floor(input.col)); break;
       case "hilo": result = hiloGuess(user.id, String(input.id), input.guess === "hi" ? "hi" : "lo"); break;
+      case "bj": result = blackjackMove(user.id, String(input.id), input.move === "hit" || input.move === "double" ? input.move : "stand"); break;
       case "cashout": result = cashOut(user.id, String(input.id)); break;
       default: throw new UserError("Action inconnue.");
     }

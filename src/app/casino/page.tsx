@@ -6,15 +6,15 @@ import { claimBonusAction, convertPointsAction } from "@/app/actions";
 import { ARCADE_GAMES } from "./games";
 import { Alert, PageTitle, Skeleton } from "@/components/ui";
 
-export const metadata = { title: "Arcade" };
+export const metadata = { title: "Casino" };
 
 const fmt = (n: number) => new Intl.NumberFormat("fr-FR").format(n);
 const GAME_NAMES: Record<string, string> = Object.fromEntries(ARCADE_GAMES.map((g) => [g.id, g.name]));
 
-export default function ArcadePage(props: PageProps<"/arcade">) {
+export default function ArcadePage(props: PageProps<"/casino">) {
   return (
     <>
-      <PageTitle title="Arcade" subtitle="Joue avec tes Aykk Points gratuits. 1 000 points = 1 coin." />
+      <PageTitle title="Casino" subtitle="Joue avec tes Aykk Points gratuits. 1 000 points = 1 coin." />
       <Suspense fallback={<Skeleton rows={4} />}>
         <Arcade searchParams={props.searchParams} />
       </Suspense>
@@ -22,7 +22,7 @@ export default function ArcadePage(props: PageProps<"/arcade">) {
   );
 }
 
-async function Arcade({ searchParams }: { searchParams: PageProps<"/arcade">["searchParams"] }) {
+async function Arcade({ searchParams }: { searchParams: PageProps<"/casino">["searchParams"] }) {
   const user = await requirePlayer();
   const sp = await searchParams;
   const acc = pointsAccount(user.id);
@@ -88,9 +88,9 @@ async function Arcade({ searchParams }: { searchParams: PageProps<"/arcade">["se
 
       <div>
         <h2 className="mb-3 text-lg font-black">Jeux</h2>
-        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-6">
+        <div className="grid grid-cols-2 gap-3 sm:grid-cols-3 lg:grid-cols-7">
           {ARCADE_GAMES.map((g) => (
-            <Link key={g.id} href={`/arcade/play/${g.id}`}
+            <Link key={g.id} href={`/casino/play/${g.id}`}
               className={`group flex aspect-[3/4] flex-col items-center justify-center gap-2 rounded-xl bg-gradient-to-br ${g.color} p-3 text-center shadow-lg transition hover:-translate-y-1 hover:shadow-2xl`}>
               <span className="text-5xl transition group-hover:scale-110">{g.icon}</span>
               <span className="text-lg font-black uppercase tracking-wide">{g.name}</span>

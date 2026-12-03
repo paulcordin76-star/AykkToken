@@ -48,7 +48,8 @@ export function isGameId(v: string): v is GameId {
 
 /** 1 coin = 1 €. Balances stay stored in cents (100 = 1 coin). */
 export function formatCoins(cents: number): string {
-  return `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(cents / 100)} coins`;
+  const n = cents / 100;
+  return `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(n)} ${Math.abs(n) <= 1 ? "coin" : "coins"}`;
 }
 
 /** Real-money value, shown only where money enters or leaves (wallet). */

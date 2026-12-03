@@ -2,6 +2,7 @@ import "server-only";
 import { randomInt } from "node:crypto";
 import { db, tx } from "./db";
 import { applyLedger, UserError } from "./ledger";
+import { isVip } from "./social";
 
 /** Arcade rules. Points are free: daily bonus only, no purchase. */
 export const POINTS = {
@@ -33,7 +34,7 @@ export function claimDailyBonus(userId: string) {
   tx(() => {
     const acc = pointsAccount(userId);
     if (acc.last_bonus_day === today()) throw new UserError("Bonus déjà récupéré aujourd'hui. Reviens demain !");
-    db.prepare("UPDATE points SET balance = balance + ?, last_bonus_day = ? WHERE user_id = ?").run(POINTS.dailyBonus, today(), userId);
+    db.prepare("UPDATE points SET balance = balance + ?, last_bonus_day = ? WHERE user_id = ?").run(isVip(userId) ? POINTS.dailyBonus * 2 : POINTS.dailyBonus, today(), userId);
   });
 }
 
@@ -124,11 +125,23 @@ export function playPlinko(userId: string, bet: number) {
 
 /* -------------------------------------------------- multi-step rounds */
 
-export type RoundGame = "mines" | "tower" | "hilo";
+export type RoundGame = "mines" | "tower" | "hilo" | "blackjack";
 
 type MinesState = { mines: number[]; count: number; revealed: number[] };
 type TowerState = { bombs: number[]; level: number; picks: number[] };
 type HiloState = { card: number; history: number[]; mult: number };
+type BjResult = "blackjack" | "win" | "push" | "lose";
+type BjState = { player: number[]; dealer: number[]; result?: BjResult };
+const BJ_MULT: Record<BjResult, number> = { blackjack: 2.5, win: 2, push: 1, lose: 0 };
+
+/** Card ranks 1–13 (A..K), drawn from an endless shoe. */
+const drawCard = () => randomInt(13) + 1;
+export function bjTotal(cards: number[]): number {
+  let total = 0, aces = 0;
+  for (const c of cards) { if (c === 1) { aces++; total += 11; } else total += Math.min(c, 10); }
+  while (total > 21 && aces--) total -= 10;
+  return total;
+}
 type Round = { id: string; game: RoundGame; bet: number; state: string; status: string };
 
 const TOWER_LEVELS = 8;
@@ -144,6 +157,7 @@ export type RoundView = {
   mines?: { count: number; revealed: number[]; mines?: number[] };
   tower?: { level: number; picks: number[]; bombs?: number[] };
   hilo?: { card: number; history: number[] };
+  blackjack?: { player: number[]; dealer: number[]; playerTotal: number; dealerTotal: number | null; result?: BjResult };
 };
 
 function minesMult(count: number, safe: number) {
@@ -166,6 +180,15 @@ function view(r: Round): RoundView {
     const s = st as TowerState;
     const mult = towerMult(s.level);
     return { ...base, mult, payout: r.status === "cashed" ? Math.floor(r.bet * mult) : 0, tower: { level: s.level, picks: s.picks, bombs: done ? s.bombs : undefined } };
+  }
+  if (r.game === "blackjack") {
+    const s = st as BjState;
+    const mult = s.result ? BJ_MULT[s.result] : 1;
+    const dealer = done ? s.dealer : s.dealer.slice(0, 1);
+    return {
+      ...base, mult, payout: r.status === "cashed" ? Math.floor(r.bet * mult) : 0,
+      blackjack: { player: s.player, dealer, playerTotal: bjTotal(s.player), dealerTotal: done ? bjTotal(s.dealer) : null, result: s.result },
+    };
   }
   const s = st as HiloState;
   const mult = Math.floor(s.mult * 100) / 100;
@@ -199,7 +222,7 @@ export function startRound(userId: string, game: RoundGame, bet: number, opt = 3
   return tx(() => {
     if (activeRound(userId, game)) throw new UserError("Termine d'abord ta partie en cours.");
     addPoints(userId, -bet);
-    let state: MinesState | TowerState | HiloState;
+    let state: MinesState | TowerState | HiloState | BjState;
     if (game === "mines") {
       if (!Number.isInteger(opt) || opt < 1 || opt > 24) throw new UserError("Entre 1 et 24 mines.");
       const cells = Array.from({ length: 25 }, (_, i) => i);
@@ -207,13 +230,20 @@ export function startRound(userId: string, game: RoundGame, bet: number, opt = 3
       state = { mines: cells.slice(0, opt), count: opt, revealed: [] };
     } else if (game === "tower") {
       state = { bombs: Array.from({ length: TOWER_LEVELS }, () => randomInt(3)), level: 0, picks: [] };
+    } else if (game === "blackjack") {
+      state = { player: [drawCard(), drawCard()], dealer: [drawCard(), drawCard()] };
     } else {
       const card = randomInt(13) + 1;
       state = { card, history: [card], mult: 1 };
     }
     const id = newRoundId();
     db.prepare("INSERT INTO arcade_rounds (id, user_id, game, bet, state) VALUES (?, ?, ?, ?, ?)").run(id, userId, game, bet, JSON.stringify(state));
-    return view({ id, game, bet, state: JSON.stringify(state), status: "active" });
+    const round: Round = { id, game, bet, state: JSON.stringify(state), status: "active" };
+    if (game === "blackjack") {
+      const s = state as BjState;
+      if (bjTotal(s.player) === 21 || bjTotal(s.dealer) === 21) settleBlackjack(userId, round, s);
+    }
+    return view(round);
   });
 }
 
@@ -280,9 +310,43 @@ export function hiloGuess(userId: string, id: string, guess: "hi" | "lo"): Round
   });
 }
 
+function settleBlackjack(userId: string, r: Round, s: BjState) {
+  const p = bjTotal(s.player);
+  const playerBj = p === 21 && s.player.length === 2;
+  const dealerBj = bjTotal(s.dealer) === 21 && s.dealer.length === 2;
+  if (p <= 21 && !playerBj && !dealerBj) while (bjTotal(s.dealer) < 17) s.dealer.push(drawCard());
+  const d = bjTotal(s.dealer);
+  s.result = playerBj && dealerBj ? "push" : playerBj ? "blackjack" : dealerBj ? "lose"
+    : p > 21 ? "lose" : d > 21 || p > d ? "win" : p === d ? "push" : "lose";
+  if (s.result === "lose") lose(userId, r, s);
+  else cash(userId, r, s, BJ_MULT[s.result]);
+}
+
+export function blackjackMove(userId: string, id: string, move: "hit" | "stand" | "double"): RoundView {
+  return tx(() => {
+    const r = ownRound(userId, id);
+    if (r.game !== "blackjack") throw new UserError("Partie invalide.");
+    const s = JSON.parse(r.state) as BjState;
+    if (move === "double") {
+      if (s.player.length !== 2) throw new UserError("On ne double qu'avec 2 cartes.");
+      addPoints(userId, -r.bet);
+      r.bet *= 2;
+      db.prepare("UPDATE arcade_rounds SET bet = ? WHERE id = ?").run(r.bet, r.id);
+      s.player.push(drawCard());
+      settleBlackjack(userId, r, s);
+    } else if (move === "hit") {
+      s.player.push(drawCard());
+      if (bjTotal(s.player) >= 21) settleBlackjack(userId, r, s);
+      else save(r, s);
+    } else settleBlackjack(userId, r, s);
+    return view(r);
+  });
+}
+
 export function cashOut(userId: string, id: string): RoundView {
   return tx(() => {
     const r = ownRound(userId, id);
+    if (r.game === "blackjack") throw new UserError("Pas d'encaissement au blackjack.");
     const v = view(r);
     if (v.mult <= 1 && r.game !== "hilo") throw new UserError("Joue au moins un coup avant d'encaisser.");
     if (r.game === "hilo" && (JSON.parse(r.state) as HiloState).history.length < 2) throw new UserError("Joue au moins un coup avant d'encaisser.");

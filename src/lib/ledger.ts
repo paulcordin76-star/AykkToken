@@ -58,4 +58,7 @@ export const LEDGER_LABELS: Record<string, string> = {
   tournament_prize: "Gain de tournoi",
   admin_adjust: "Ajustement admin",
   points_reward: "Aykk Points convertis",
+  tip_sent: "Tip envoyé",
+  tip_received: "Tip reçu",
+  vip: "Abonnement VIP",
 };

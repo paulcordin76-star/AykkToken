@@ -128,6 +128,12 @@ CREATE INDEX IF NOT EXISTS arcade_rounds_user ON arcade_rounds(user_id, game, st
 
 CREATE INDEX IF NOT EXISTS arcade_user ON arcade_plays(user_id, id DESC);
 
+-- VIP membership, bought with coins. Active while vip_until is in the future.
+CREATE TABLE IF NOT EXISTS vip (
+  user_id   TEXT PRIMARY KEY REFERENCES users(id),
+  vip_until TEXT NOT NULL
+);
+
 -- Platform account that receives the commission on matches.
 INSERT OR IGNORE INTO users (id, username, is_admin) VALUES ('house', 'Plateforme', 0);
 `;

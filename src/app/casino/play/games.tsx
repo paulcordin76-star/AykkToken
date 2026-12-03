@@ -363,3 +363,69 @@ export function HiloGame({ points, round }: { points: number; round: RoundView |
     </Shell>
   );
 }
+
+/* ------------------------------------------------------------- blackjack */
+
+const SUITS = ["♠", "♥", "♦", "♣"];
+function PlayingCard({ rank, i, hidden }: { rank?: number; i: number; hidden?: boolean }) {
+  const suit = SUITS[(i * 7 + (rank ?? 0)) % 4];
+  const red = suit === "♥" || suit === "♦";
+  if (hidden || !rank) return <div className="pop h-28 w-20 rounded-xl border-2 border-white/20 bg-gradient-to-br from-accent to-indigo-900 shadow-xl" />;
+  return (
+    <div className={`pop flex h-28 w-20 flex-col justify-between rounded-xl bg-white p-2 shadow-xl ${red ? "text-red-600" : "text-black"}`}>
+      <span className="text-lg font-black leading-none">{CARD[rank]}</span>
+      <span className="self-center text-3xl">{suit}</span>
+    </div>
+  );
+}
+
+const BJ_TEXT = { blackjack: "Blackjack !", win: "Gagné", push: "Égalité", lose: "Perdu" } as const;
+
+export function BlackjackGame({ points, round }: { points: number; round: RoundView | null }) {
+  const r = useRound(points, round);
+  const [bet, setBet] = useState(round?.bet ?? 50);
+  const b = r.round?.blackjack;
+  const live = r.round?.status === "active";
+  const move = (m: "hit" | "stand" | "double") => r.act({ op: "bj", id: r.round!.id, move: m });
+
+  return (
+    <Shell
+      points={r.points}
+      error={r.error}
+      aside={
+        <>
+          <BetInput bet={bet} setBet={setBet} disabled={live || r.busy} />
+          <p className="text-xs text-muted">Blackjack payé 3:2. Le croupier tire jusqu&apos;à 17.</p>
+          {live ? (
+            <div className="grid grid-cols-3 gap-2">
+              <button onClick={() => move("hit")} disabled={r.busy} className="btn-primary">Carte</button>
+              <button onClick={() => move("stand")} disabled={r.busy} className="btn-ghost">Rester</button>
+              <button onClick={() => move("double")} disabled={r.busy || b?.player.length !== 2} className="btn-ghost">Doubler</button>
+            </div>
+          ) : (
+            <button onClick={() => r.act({ op: "start", game: "blackjack", bet })} disabled={r.busy} className="btn-primary w-full">Distribuer</button>
+          )}
+        </>
+      }
+    >
+      {r.round && !live && b?.result ? (
+        <ResultBanner win={b.result !== "lose"} text={b.result === "lose" ? "Perdu" : `${BJ_TEXT[b.result]} +${fmt(r.round.payout)} pts`} />
+      ) : null}
+      <div className="flex w-full flex-col items-center gap-8 rounded-[50%_50%_12px_12px] bg-emerald-900/40 px-6 py-10">
+        <div className="text-center">
+          <div className="mb-2 text-xs uppercase tracking-widest text-muted">Croupier {b?.dealerTotal != null ? `· ${b.dealerTotal}` : ""}</div>
+          <div className="flex justify-center gap-2">
+            {b ? b.dealer.map((c, i) => <PlayingCard key={i} rank={c} i={i} />) : <><PlayingCard i={0} hidden /><PlayingCard i={1} hidden /></>}
+            {b && live ? <PlayingCard i={9} hidden /> : null}
+          </div>
+        </div>
+        <div className="text-center">
+          <div className="flex justify-center gap-2">
+            {b ? b.player.map((c, i) => <PlayingCard key={i} rank={c} i={i + 3} />) : <><PlayingCard i={0} hidden /><PlayingCard i={1} hidden /></>}
+          </div>
+          <div className="mt-2 text-xs uppercase tracking-widest text-muted">Toi {b ? `· ${b.playerTotal}` : ""}</div>
+        </div>
+      </div>
+    </Shell>
+  );
+}

@@ -15,6 +15,7 @@ import {
   setTournamentLive,
 } from "@/lib/tournaments";
 import { claimDailyBonus, convertPoints, givePoints, playDice, playFlip } from "@/lib/points";
+import { buyVip, sendTip } from "@/lib/social";
 import { devDeposit, processWithdrawal, requestWithdrawal, startStripeDeposit, stripeEnabled } from "@/lib/wallet";
 
 /** Redirects after a mutation, refreshing every page (balances live in the header). */
@@ -215,25 +216,37 @@ export async function adminAwardTournament(form: FormData) {
 
 export async function claimBonusAction() {
   const user = await requirePlayer();
-  await attempt("/arcade", () => claimDailyBonus(user.id));
+  await attempt("/casino", () => claimDailyBonus(user.id));
 }
 
 export async function playDiceAction(form: FormData) {
   const user = await requirePlayer();
-  await attempt("/arcade", () => { playDice(user.id, Number(str(form, "bet")), Number(str(form, "chance"))); });
+  await attempt("/casino", () => { playDice(user.id, Number(str(form, "bet")), Number(str(form, "chance"))); });
 }
 
 export async function playFlipAction(form: FormData) {
   const user = await requirePlayer();
-  await attempt("/arcade", () => { playFlip(user.id, Number(str(form, "bet")), str(form, "pick") === "face" ? "face" : "pile"); });
+  await attempt("/casino", () => { playFlip(user.id, Number(str(form, "bet")), str(form, "pick") === "face" ? "face" : "pile"); });
 }
 
 export async function convertPointsAction() {
   const user = await requirePlayer();
-  await attempt("/arcade", () => convertPoints(user.id), "/arcade?converted=1");
+  await attempt("/casino", () => convertPoints(user.id), "/casino?converted=1");
 }
 
 export async function adminGivePoints(form: FormData) {
   await requireAdmin();
   await attempt("/admin", () => givePoints(str(form, "userId"), 500));
+}
+
+/* ------------------------------------------------------------- tips & vip */
+
+export async function sendTipAction(form: FormData) {
+  const user = await requirePlayer();
+  await attempt("/tips", () => sendTip(user.id, str(form, "to"), cents(form, "amount"), str(form, "note")), "/tips?sent=1");
+}
+
+export async function buyVipAction() {
+  const user = await requirePlayer();
+  await attempt("/vip", () => buyVip(user.id), "/vip?bought=1");
 }
