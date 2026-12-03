@@ -7,6 +7,7 @@ import { listPendingWithdrawals } from "@/lib/wallet";
 import { GAMES, formatCoins, type GameId } from "@/lib/config";
 import {
   adminGivePoints,
+  adminGenerateOwnPoints,
   adminAdjustBalance,
   adminCreateTournament,
   adminProcessWithdrawal,
@@ -59,6 +60,15 @@ async function Admin({ searchParams }: { searchParams: PageProps<"/admin">["sear
         <Kpi label="Soldes joueurs (dus)" value={formatCoins(liabilities.s)} />
         <Kpi label="Mises bloquées en match" value={formatCoins(escrow.s)} />
       </div>
+
+      <form action={adminGenerateOwnPoints} className="card flex flex-wrap items-end gap-3 p-4">
+        <div>
+          <label className="label">Générer des Aykk Points pour moi</label>
+          <input name="amount" type="number" min={1} max={1000000} step={1} defaultValue={1000} required className="input w-40" />
+        </div>
+        <button className="btn-primary">Générer</button>
+        <span className="text-xs text-muted">Mon solde : {new Intl.NumberFormat("fr-FR").format(pointsAccount(admin.id).balance)} pts</span>
+      </form>
 
       <Section title={`Litiges (${disputes.length})`}>
         {disputes.length === 0 && <Empty>Aucun litige.</Empty>}

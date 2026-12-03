@@ -250,3 +250,12 @@ export async function buyVipAction() {
   const user = await requirePlayer();
   await attempt("/vip", () => buyVip(user.id), "/vip?bought=1");
 }
+
+export async function adminGenerateOwnPoints(form: FormData) {
+  const admin = await requireAdmin();
+  const amount = Math.floor(Number(str(form, "amount")));
+  await attempt("/admin", () => {
+    if (!Number.isInteger(amount) || amount < 1 || amount > 1_000_000) throw new UserError("Entre 1 et 1 000 000 points.");
+    givePoints(admin.id, amount);
+  });
+}
