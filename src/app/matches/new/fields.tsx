@@ -4,7 +4,7 @@ import { useState } from "react";
 
 type Game = { id: string; name: string; modes: string[]; regions: string[] };
 
-const eur = (c: number) => new Intl.NumberFormat("fr-FR", { style: "currency", currency: "EUR" }).format(c / 100);
+const eur = (c: number) => `${new Intl.NumberFormat("fr-FR", { maximumFractionDigits: 2 }).format(c / 100)} coins`;
 
 export function NewMatchFields({
   games,

@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { listTournaments } from "@/lib/tournaments";
-import { GAMES, formatEuros, isGameId } from "@/lib/config";
+import { GAMES, formatCoins, isGameId } from "@/lib/config";
 import { GameBadge, PageTitle, Skeleton, StatusPill } from "@/components/ui";
 
 export const metadata = { title: "Tournois" };
@@ -37,7 +37,7 @@ async function List() {
             </p>
             <div className="mt-3 flex items-center justify-between text-sm">
               <span className="text-muted">{t.players}/{t.max_players} joueurs</span>
-              <span className="font-black text-win">{formatEuros(t.prize_cents)}</span>
+              <span className="font-black text-win">{formatCoins(t.prize_cents)}</span>
             </div>
           </div>
         </Link>

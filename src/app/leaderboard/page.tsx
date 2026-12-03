@@ -2,7 +2,7 @@ import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
 import { leaderboard } from "@/lib/stats";
-import { formatEuros } from "@/lib/config";
+import { formatCoins } from "@/lib/config";
 import { Avatar, PageTitle, Skeleton } from "@/components/ui";
 
 export const metadata = { title: "Classement" };
@@ -58,7 +58,7 @@ async function Board({ searchParams }: { searchParams: PageProps<"/leaderboard">
                 </td>
                 <td className="px-4 py-3 text-right tabular-nums text-win">{r.wins}</td>
                 <td className="px-4 py-3 text-right tabular-nums text-loss">{r.losses}</td>
-                <td className="px-4 py-3 text-right font-bold tabular-nums">{formatEuros(r.earnings_cents)}</td>
+                <td className="px-4 py-3 text-right font-bold tabular-nums">{formatCoins(r.earnings_cents)}</td>
               </tr>
             ))}
             {!rows.length && (

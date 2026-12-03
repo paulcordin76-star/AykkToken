@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { getMatch, type Match } from "@/lib/matches";
-import { GAMES, formatEuros, isGameId, potAfterRake } from "@/lib/config";
+import { GAMES, formatCoins, isGameId, potAfterRake } from "@/lib/config";
 import { cancelMatchAction, joinMatchAction, reportMatchAction } from "@/app/actions";
 import { Alert, Avatar, GameBadge, Skeleton, StatusPill } from "@/components/ui";
 
@@ -61,9 +61,9 @@ async function Detail({
         </div>
 
         <dl className="mt-8 grid grid-cols-3 gap-3 text-center">
-          <Stat label="Mise" value={formatEuros(m.entry_cents)} />
-          <Stat label="Cagnotte" value={formatEuros(pot)} sub={`dont ${formatEuros(rake)} de commission`} />
-          <Stat label="Au gagnant" value={formatEuros(payout)} highlight />
+          <Stat label="Mise" value={formatCoins(m.entry_cents)} />
+          <Stat label="Cagnotte" value={formatCoins(pot)} sub={`dont ${formatCoins(rake)} de commission`} />
+          <Stat label="Au gagnant" value={formatCoins(payout)} highlight />
         </dl>
       </div>
 
@@ -75,7 +75,7 @@ async function Detail({
           <form action={joinMatchAction}>
             <input type="hidden" name="matchId" value={m.id} />
             <button className="btn-primary w-full py-3" disabled={user.balance_cents < m.entry_cents}>
-              Rejoindre pour {formatEuros(m.entry_cents)}
+              Rejoindre pour {formatCoins(m.entry_cents)}
             </button>
             {user.balance_cents < m.entry_cents && (
               <p className="mt-2 text-center text-sm text-muted">
@@ -112,7 +112,7 @@ async function Detail({
         )}
         {m.status === "completed" && (
           <Alert kind="success">
-            Match terminé. Vainqueur : <strong>{m.winner_id === m.creator_id ? m.creator_name : m.opponent_name}</strong> (+{formatEuros(payout)}).
+            Match terminé. Vainqueur : <strong>{m.winner_id === m.creator_id ? m.creator_name : m.opponent_name}</strong> (+{formatCoins(payout)}).
           </Alert>
         )}
         {m.status === "cancelled" && <Alert kind="info">Match annulé, les mises ont été remboursées.</Alert>}

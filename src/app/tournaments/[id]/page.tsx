@@ -3,7 +3,7 @@ import { Suspense } from "react";
 import { notFound } from "next/navigation";
 import { getCurrentUser } from "@/lib/auth";
 import { getTournament, isRegistered, tournamentPlayers } from "@/lib/tournaments";
-import { GAMES, formatEuros, isGameId } from "@/lib/config";
+import { GAMES, formatCoins, isGameId } from "@/lib/config";
 import { adminAwardTournament, adminStartTournament, joinTournamentAction, leaveTournamentAction } from "@/app/actions";
 import { Alert, Avatar, GameBadge, Skeleton, StatusPill } from "@/components/ui";
 
@@ -48,7 +48,7 @@ async function Detail({
           </div>
           <div className="text-right">
             <div className="text-xs uppercase text-muted">Cash prize</div>
-            <div className="text-3xl font-black text-win">{formatEuros(t.prize_cents)}</div>
+            <div className="text-3xl font-black text-win">{formatCoins(t.prize_cents)}</div>
           </div>
         </div>
         {t.status === "completed" && t.winner_name && (

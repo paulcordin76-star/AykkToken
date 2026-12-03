@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { getCurrentUser } from "@/lib/auth";
-import { SITE, formatEuros } from "@/lib/config";
+import { SITE, formatCoins } from "@/lib/config";
 import { Avatar } from "./ui";
 
 const NAV = [
@@ -59,7 +59,7 @@ async function UserArea() {
         </Link>
       ) : null}
       <Link href="/wallet" className="rounded-lg border border-line bg-panel-2 px-3 py-1.5 text-sm font-semibold tabular-nums hover:border-accent">
-        {formatEuros(user.balance_cents)}
+        {formatCoins(user.balance_cents)}
       </Link>
       <Link href="/profile" className="flex items-center gap-2">
         <Avatar name={user.username} url={user.avatar_url} />

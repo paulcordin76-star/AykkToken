@@ -1,7 +1,7 @@
 import { Suspense } from "react";
 import { requireUser } from "@/lib/auth";
 import { listUserMatches } from "@/lib/matches";
-import { formatEuros } from "@/lib/config";
+import { formatCoins } from "@/lib/config";
 import { MatchCard } from "@/components/match-card";
 import { Avatar, Skeleton } from "@/components/ui";
 
@@ -27,7 +27,7 @@ async function Profile() {
         <div className="flex-1">
           <h1 className="text-2xl font-black">{user.username}</h1>
           <p className="text-sm text-muted">
-            Membre depuis {new Date(user.created_at + "Z").toLocaleDateString("fr-FR")} · {wins} V / {done.length - wins} D · Solde {formatEuros(user.balance_cents)}
+            Membre depuis {new Date(user.created_at + "Z").toLocaleDateString("fr-FR")} · {wins} V / {done.length - wins} D · Solde {formatCoins(user.balance_cents)}
           </p>
         </div>
         <form action="/api/auth/logout" method="post">

@@ -4,7 +4,7 @@ import { db } from "@/lib/db";
 import { requireAdmin, type User } from "@/lib/auth";
 import { listDisputedMatches } from "@/lib/matches";
 import { listPendingWithdrawals } from "@/lib/wallet";
-import { GAMES, formatEuros, type GameId } from "@/lib/config";
+import { GAMES, formatCoins, type GameId } from "@/lib/config";
 import {
   adminAdjustBalance,
   adminCreateTournament,
@@ -53,9 +53,9 @@ async function Admin({ searchParams }: { searchParams: PageProps<"/admin">["sear
       {typeof error === "string" && <Alert>{error}</Alert>}
 
       <div className="grid gap-4 sm:grid-cols-3">
-        <Kpi label="Commissions encaissées" value={formatEuros(house.balance_cents)} />
-        <Kpi label="Soldes joueurs (dus)" value={formatEuros(liabilities.s)} />
-        <Kpi label="Mises bloquées en match" value={formatEuros(escrow.s)} />
+        <Kpi label="Commissions encaissées" value={formatCoins(house.balance_cents)} />
+        <Kpi label="Soldes joueurs (dus)" value={formatCoins(liabilities.s)} />
+        <Kpi label="Mises bloquées en match" value={formatCoins(escrow.s)} />
       </div>
 
       <Section title={`Litiges (${disputes.length})`}>
@@ -64,7 +64,7 @@ async function Admin({ searchParams }: { searchParams: PageProps<"/admin">["sear
           <form key={m.id} action={adminResolveMatch} className="flex flex-wrap items-center gap-3 rounded-xl bg-panel-2 p-4">
             <input type="hidden" name="matchId" value={m.id} />
             <Link href={`/matches/${m.id}`} className="flex-1 text-sm hover:underline">
-              <strong>{m.creator_name}</strong> vs <strong>{m.opponent_name}</strong> · {m.mode} · {formatEuros(m.entry_cents)}
+              <strong>{m.creator_name}</strong> vs <strong>{m.opponent_name}</strong> · {m.mode} · {formatCoins(m.entry_cents)}
             </Link>
             <select name="winner" className="input w-auto">
               <option value={m.creator_id}>{m.creator_name} gagne</option>
@@ -82,7 +82,7 @@ async function Admin({ searchParams }: { searchParams: PageProps<"/admin">["sear
           <form key={w.id} action={adminProcessWithdrawal} className="flex flex-wrap items-center gap-3 rounded-xl bg-panel-2 p-4 text-sm">
             <input type="hidden" name="withdrawalId" value={w.id} />
             <span className="flex-1">
-              <strong>{w.username}</strong> · <span className="font-bold">{formatEuros(w.amount_cents)}</span> → <code className="text-accent-2">{w.payout_details}</code>
+              <strong>{w.username}</strong> · <span className="font-bold">{formatCoins(w.amount_cents)}</span> → <code className="text-accent-2">{w.payout_details}</code>
               <span className="ml-2"><StatusPill status={w.kyc_status ?? "none"} /></span>
             </span>
             <input name="note" placeholder="Note (optionnel)" className="input w-48" />
@@ -115,7 +115,7 @@ async function Admin({ searchParams }: { searchParams: PageProps<"/admin">["sear
                       {u.is_admin ? <span className="text-xs text-amber-300">admin</span> : null}
                     </span>
                   </td>
-                  <td className="p-2 tabular-nums">{formatEuros(u.balance_cents)}</td>
+                  <td className="p-2 tabular-nums">{formatCoins(u.balance_cents)}</td>
                   <td className="p-2">
                     <form action={adminSetKyc} className="flex gap-1">
                       <input type="hidden" name="userId" value={u.id} />
@@ -131,7 +131,7 @@ async function Admin({ searchParams }: { searchParams: PageProps<"/admin">["sear
                   <td className="p-2">
                     <form action={adminAdjustBalance} className="flex gap-1">
                       <input type="hidden" name="userId" value={u.id} />
-                      <input name="amount" type="number" step="0.01" placeholder="± €" className="input w-20 py-1" />
+                      <input name="amount" type="number" step="0.01" placeholder="± coins" className="input w-20 py-1" />
                       <input name="note" placeholder="Motif" className="input w-28 py-1" />
                       <button className="btn-ghost px-2 py-1">OK</button>
                     </form>
@@ -164,7 +164,7 @@ async function Admin({ searchParams }: { searchParams: PageProps<"/admin">["sear
             </select>
           </div>
           <div>
-            <label className="label">Cash prize (€)</label>
+            <label className="label">Cash prize (coins)</label>
             <input name="prize" type="number" step="0.01" min="0" required className="input" defaultValue="50" />
           </div>
           <div>

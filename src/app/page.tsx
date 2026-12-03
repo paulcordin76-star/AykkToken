@@ -1,7 +1,7 @@
 import Link from "next/link";
 import { Suspense } from "react";
 import { connection } from "next/server";
-import { GAMES, SITE, formatEuros, type GameId } from "@/lib/config";
+import { GAMES, SITE, formatCoins, type GameId } from "@/lib/config";
 import { platformStats } from "@/lib/stats";
 import { listOpenMatches } from "@/lib/matches";
 import { GameBadge, Skeleton } from "@/components/ui";
@@ -68,7 +68,7 @@ async function Stats() {
   const items = [
     ["Joueurs", s.players.toLocaleString("fr-FR")],
     ["Matchs joués", s.matches_played.toLocaleString("fr-FR")],
-    ["Gains distribués", formatEuros(s.total_won_cents)],
+    ["Gains distribués", formatCoins(s.total_won_cents)],
     ["Matchs actifs", s.active_matches.toLocaleString("fr-FR")],
   ];
   return (
