@@ -14,7 +14,7 @@ import {
   registerForTournament,
   setTournamentLive,
 } from "@/lib/tournaments";
-import { claimDailyBonus, convertPoints, playDice, playFlip } from "@/lib/points";
+import { claimDailyBonus, convertPoints, givePoints, playDice, playFlip } from "@/lib/points";
 import { devDeposit, processWithdrawal, requestWithdrawal, startStripeDeposit, stripeEnabled } from "@/lib/wallet";
 
 /** Redirects after a mutation, refreshing every page (balances live in the header). */
@@ -231,4 +231,9 @@ export async function playFlipAction(form: FormData) {
 export async function convertPointsAction() {
   const user = await requirePlayer();
   await attempt("/arcade", () => convertPoints(user.id), "/arcade?converted=1");
+}
+
+export async function adminGivePoints(form: FormData) {
+  await requireAdmin();
+  await attempt("/admin", () => givePoints(str(form, "userId"), 500));
 }

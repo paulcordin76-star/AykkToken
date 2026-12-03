@@ -6,6 +6,7 @@ import { listDisputedMatches } from "@/lib/matches";
 import { listPendingWithdrawals } from "@/lib/wallet";
 import { GAMES, formatCoins, type GameId } from "@/lib/config";
 import {
+  adminGivePoints,
   adminAdjustBalance,
   adminCreateTournament,
   adminProcessWithdrawal,
@@ -13,6 +14,7 @@ import {
   adminSetKyc,
   adminToggleBan,
 } from "@/app/actions";
+import { pointsAccount } from "@/lib/points";
 import { Alert, Avatar, PageTitle, Skeleton, StatusPill } from "@/components/ui";
 
 export const metadata = { title: "Administration" };
@@ -115,7 +117,16 @@ async function Admin({ searchParams }: { searchParams: PageProps<"/admin">["sear
                       {u.is_admin ? <span className="text-xs text-amber-300">admin</span> : null}
                     </span>
                   </td>
-                  <td className="p-2 tabular-nums">{formatCoins(u.balance_cents)}</td>
+                  <td className="p-2 tabular-nums">
+                    {formatCoins(u.balance_cents)}
+                    <div className="flex items-center gap-1 text-xs text-amber-300">
+                      {new Intl.NumberFormat("fr-FR").format(pointsAccount(u.id).balance)} pts
+                      <form action={adminGivePoints}>
+                        <input type="hidden" name="userId" value={u.id} />
+                        <button className="rounded bg-amber-300/15 px-1.5 py-0.5 font-bold hover:bg-amber-300/30">+500</button>
+                      </form>
+                    </div>
+                  </td>
                   <td className="p-2">
                     <form action={adminSetKyc} className="flex gap-1">
                       <input type="hidden" name="userId" value={u.id} />

@@ -290,3 +290,12 @@ export function cashOut(userId: string, id: string): RoundView {
     return view(r);
   });
 }
+
+/** Admin gift of Arcade points. */
+export function givePoints(userId: string, amount: number) {
+  if (userId === "house") throw new UserError("Compte invalide.");
+  tx(() => {
+    if (!db.prepare("SELECT 1 FROM users WHERE id = ?").get(userId)) throw new UserError("Joueur introuvable.");
+    addPoints(userId, amount);
+  });
+}
