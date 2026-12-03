@@ -57,4 +57,5 @@ export const LEDGER_LABELS: Record<string, string> = {
   rake: "Commission",
   tournament_prize: "Gain de tournoi",
   admin_adjust: "Ajustement admin",
+  points_reward: "Aykk Points convertis",
 };

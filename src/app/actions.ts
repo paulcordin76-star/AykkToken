@@ -14,6 +14,7 @@ import {
   registerForTournament,
   setTournamentLive,
 } from "@/lib/tournaments";
+import { claimDailyBonus, convertPoints, playDice, playFlip } from "@/lib/points";
 import { devDeposit, processWithdrawal, requestWithdrawal, startStripeDeposit, stripeEnabled } from "@/lib/wallet";
 
 /** Redirects after a mutation, refreshing every page (balances live in the header). */
@@ -208,4 +209,26 @@ export async function adminAwardTournament(form: FormData) {
   await requireAdmin();
   const id = str(form, "tournamentId");
   await attempt(`/tournaments/${id}`, () => awardTournament(id, str(form, "winnerId")));
+}
+
+/* ----------------------------------------------------------------- arcade */
+
+export async function claimBonusAction() {
+  const user = await requirePlayer();
+  await attempt("/arcade", () => claimDailyBonus(user.id));
+}
+
+export async function playDiceAction(form: FormData) {
+  const user = await requirePlayer();
+  await attempt("/arcade", () => playDice(user.id, Number(str(form, "bet")), Number(str(form, "chance"))));
+}
+
+export async function playFlipAction(form: FormData) {
+  const user = await requirePlayer();
+  await attempt("/arcade", () => playFlip(user.id, Number(str(form, "bet")), str(form, "pick") === "face" ? "face" : "pile"));
+}
+
+export async function convertPointsAction() {
+  const user = await requirePlayer();
+  await attempt("/arcade", () => convertPoints(user.id), "/arcade?converted=1");
 }

@@ -7,6 +7,7 @@ import { Avatar } from "./ui";
 const NAV = [
   { href: "/matches", label: "Matchs" },
   { href: "/tournaments", label: "Tournois" },
+  { href: "/arcade", label: "Arcade" },
   { href: "/leaderboard", label: "Classement" },
   { href: "/wallet", label: "Portefeuille" },
 ];

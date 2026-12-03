@@ -96,6 +96,26 @@ CREATE TABLE IF NOT EXISTS withdrawals (
   processed_at   TEXT
 );
 
+-- Aykk Points: free play currency for the Arcade. Never bought, never withdrawn directly.
+CREATE TABLE IF NOT EXISTS points (
+  user_id        TEXT PRIMARY KEY REFERENCES users(id),
+  balance        INTEGER NOT NULL DEFAULT 0 CHECK (balance >= 0),
+  last_bonus_day TEXT,
+  convert_day    TEXT,
+  convert_count  INTEGER NOT NULL DEFAULT 0
+);
+
+CREATE TABLE IF NOT EXISTS arcade_plays (
+  id         INTEGER PRIMARY KEY AUTOINCREMENT,
+  user_id    TEXT NOT NULL REFERENCES users(id),
+  game       TEXT NOT NULL,
+  bet        INTEGER NOT NULL,
+  payout     INTEGER NOT NULL,
+  detail     TEXT NOT NULL,
+  created_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+CREATE INDEX IF NOT EXISTS arcade_user ON arcade_plays(user_id, id DESC);
+
 -- Platform account that receives the commission on matches.
 INSERT OR IGNORE INTO users (id, username, is_admin) VALUES ('house', 'Plateforme', 0);
 `;
