@@ -46,9 +46,9 @@ function BetInput({ bet, setBet, disabled }: { bet: number; setBet: (n: number) 
     <div>
       <label className="label">Mise (points)</label>
       <div className="flex gap-1">
-        <input type="number" value={bet} min={10} max={1000} disabled={disabled} onChange={(e) => setBet(Number(e.target.value))} className="input" />
-        <button type="button" disabled={disabled} onClick={() => setBet(Math.max(10, Math.floor(bet / 2)))} className="btn-ghost px-2">½</button>
-        <button type="button" disabled={disabled} onClick={() => setBet(Math.min(1000, bet * 2))} className="btn-ghost px-2">2×</button>
+        <input type="number" value={bet} min={1} disabled={disabled} onChange={(e) => setBet(Number(e.target.value))} className="input" />
+        <button type="button" disabled={disabled} onClick={() => setBet(Math.max(1, Math.floor(bet / 2)))} className="btn-ghost px-2">½</button>
+        <button type="button" disabled={disabled} onClick={() => setBet(bet * 2)} className="btn-ghost px-2">2×</button>
       </div>
     </div>
   );

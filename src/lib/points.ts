@@ -7,9 +7,8 @@ import { isVip } from "./social";
 /** Arcade rules. Points are free: daily bonus only, no purchase. */
 export const POINTS = {
   dailyBonus: 100,
-  welcomeBonus: 100, // given once, when the points account is created
-  minBet: 10,
-  maxBet: 1_000,
+  welcomeBonus: 50, // given once, when the points account is created
+  minBet: 1,
   perCoin: 1_000, // 1000 points = 1 coin (1 €)
   maxConversionsPerDay: 5,
   rtp: 0.96, // players get back 96% on average
@@ -39,8 +38,8 @@ export function claimDailyBonus(userId: string) {
 }
 
 function checkBet(bet: number) {
-  if (!Number.isInteger(bet) || bet < POINTS.minBet || bet > POINTS.maxBet) {
-    throw new UserError(`Mise entre ${POINTS.minBet} et ${POINTS.maxBet} points.`);
+  if (!Number.isSafeInteger(bet) || bet < POINTS.minBet) {
+    throw new UserError(`Mise minimum : ${POINTS.minBet} point.`);
   }
 }
 
