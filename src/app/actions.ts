@@ -16,6 +16,7 @@ import {
 } from "@/lib/tournaments";
 import { claimDailyBonus, convertPoints, givePoints, playDice, playFlip } from "@/lib/points";
 import { buyVip, sendTip } from "@/lib/social";
+import { setEpic, unlinkEpic } from "@/lib/epic";
 import { devDeposit, processWithdrawal, requestWithdrawal, startStripeDeposit, stripeEnabled } from "@/lib/wallet";
 
 /** Redirects after a mutation, refreshing every page (balances live in the header). */
@@ -258,4 +259,17 @@ export async function adminGenerateOwnPoints(form: FormData) {
     if (!Number.isInteger(amount) || amount < 1 || amount > 1_000_000) throw new UserError("Entre 1 et 1 000 000 points.");
     givePoints(admin.id, amount);
   });
+}
+
+/* ------------------------------------------------------------------- epic */
+
+export async function setEpicManualAction(form: FormData) {
+  const user = await requireUser();
+  await attempt("/profile", () => setEpic(user.id, { epic_id: null, epic_name: str(form, "epic"), source: "manual" }), "/profile?epic=linked");
+}
+
+export async function unlinkEpicAction() {
+  const user = await requireUser();
+  unlinkEpic(user.id);
+  go("/profile");
 }

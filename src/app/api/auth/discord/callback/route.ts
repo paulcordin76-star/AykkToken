@@ -2,6 +2,7 @@ import { NextRequest, NextResponse } from "next/server";
 import { upsertDiscordUser, getUserById } from "@/lib/auth";
 import { encodeSession, SESSION_COOKIE, sessionCookieOptions } from "@/lib/session";
 import { appUrl } from "@/lib/url";
+import { syncEpicFromDiscord } from "@/lib/epic";
 
 export async function GET(req: NextRequest) {
   const fail = (code: string) => NextResponse.redirect(new URL(`/login?error=${code}`, appUrl(req)));
@@ -38,6 +39,7 @@ export async function GET(req: NextRequest) {
   const userId = upsertDiscordUser(profile);
   const user = getUserById(userId);
   if (!user || user.is_banned) return fail("banned");
+  await syncEpicFromDiscord(userId, access_token).catch(() => {}); // optional: never block login
 
   const res = NextResponse.redirect(new URL(user.age_confirmed_at ? "/" : "/onboarding", appUrl(req)));
   res.cookies.set(SESSION_COOKIE, encodeSession(userId), sessionCookieOptions);

@@ -11,7 +11,7 @@ export async function GET(req: NextRequest) {
   const params = new URLSearchParams({
     client_id: clientId,
     response_type: "code",
-    scope: "identify",
+    scope: "identify connections",
     redirect_uri: `${appUrl(req)}/api/auth/discord/callback`,
     state,
     prompt: "none",

@@ -5,6 +5,7 @@ import { getCurrentUser } from "@/lib/auth";
 import { getMatch, type Match } from "@/lib/matches";
 import { GAMES, formatCoins, isGameId, potAfterRake } from "@/lib/config";
 import { cancelMatchAction, joinMatchAction, reportMatchAction } from "@/app/actions";
+import { getEpic } from "@/lib/epic";
 import { Alert, Avatar, GameBadge, Skeleton, StatusPill } from "@/components/ui";
 
 export default function MatchPage(props: PageProps<"/matches/[id]">) {
@@ -51,10 +52,10 @@ async function Detail({
         </div>
 
         <div className="mt-8 grid grid-cols-[1fr_auto_1fr] items-center gap-4">
-          <Player name={m.creator_name} avatar={m.creator_avatar} report={m.creator_report} winner={m.winner_id === m.creator_id} m={m} />
+          <Player epic={getEpic(m.creator_id)?.epic_name} name={m.creator_name} avatar={m.creator_avatar} report={m.creator_report} winner={m.winner_id === m.creator_id} m={m} />
           <span className="text-2xl font-black text-muted">VS</span>
           {m.opponent_name ? (
-            <Player name={m.opponent_name} avatar={m.opponent_avatar} report={m.opponent_report} winner={m.winner_id === m.opponent_id} m={m} />
+            <Player epic={m.opponent_id ? getEpic(m.opponent_id)?.epic_name : undefined} name={m.opponent_name} avatar={m.opponent_avatar} report={m.opponent_report} winner={m.winner_id === m.opponent_id} m={m} />
           ) : (
             <div className="rounded-xl border border-dashed border-line p-6 text-center text-muted">En attente d&apos;un adversaire…</div>
           )}
@@ -121,11 +122,12 @@ async function Detail({
   );
 }
 
-function Player({ name, avatar, report, winner, m }: { name: string; avatar: string | null; report: string | null; winner: boolean; m: Match }) {
+function Player({ epic, name, avatar, report, winner, m }: { epic?: string; name: string; avatar: string | null; report: string | null; winner: boolean; m: Match }) {
   return (
     <div className={`rounded-xl border p-6 text-center ${winner ? "border-win bg-win/10" : "border-line bg-panel-2"}`}>
       <div className="flex justify-center"><Avatar name={name} url={avatar} size={56} /></div>
       <div className="mt-2 font-bold">{name}</div>
+      <div className="mt-1 text-xs text-accent-2">{epic ? <>Epic : <span className="select-all font-mono">{epic}</span></> : <span className="text-muted">Epic non lié</span>}</div>
       {m.status !== "open" && (
         <div className="mt-1 text-xs text-muted">
           {winner ? "🏆 Vainqueur" : report ? `A déclaré : ${report === "win" ? "victoire" : "défaite"}` : "Pas encore déclaré"}

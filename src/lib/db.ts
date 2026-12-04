@@ -134,6 +134,16 @@ CREATE TABLE IF NOT EXISTS vip (
   vip_until TEXT NOT NULL
 );
 
+-- Linked Epic Games account (for Fortnite friend requests).
+-- source: discord (read from Discord connections) | epic (Epic OAuth) | manual (typed, unverified)
+CREATE TABLE IF NOT EXISTS epic_links (
+  user_id   TEXT PRIMARY KEY REFERENCES users(id),
+  epic_id   TEXT,
+  epic_name TEXT NOT NULL,
+  source    TEXT NOT NULL,
+  linked_at TEXT NOT NULL DEFAULT (datetime('now'))
+);
+
 -- Platform account that receives the commission on matches.
 INSERT OR IGNORE INTO users (id, username, is_admin) VALUES ('house', 'Plateforme', 0);
 `;
